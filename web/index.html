@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>字幕翻译打包器 · Subtitle Studio</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23cf6c34'/%3E%3Ctext x='20' y='29' text-anchor='middle' font-size='27' fill='white'%3E字%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-icon">字</span><div>字幕工作室<small>SUBTITLE STUDIO</small></div></div>
+    <div class="workspace"><span class="status-dot"></span> 字幕工具 · 本地工作空间</div>
+    <nav aria-label="处理流程"><div class="nav-step active"><b>01</b><span>导入字幕<small>从剪映作品开始</small></span></div><div class="nav-step"><b>02</b><span>翻译与清洗<small>让表达自然抵达</small></span></div><div class="nav-step"><b>03</b><span>打包交付<small>一个 ZIP，两个站点</small></span></div></nav>
+    <div class="side-note"><span class="tiny-label">为每一种语言，保留温度</span><p>自定义术语词表<br>原时间轴 · 多语言 · 干净字幕</p><div class="contract">subtitle-package-v1</div></div>
+    <button class="exit quiet" id="exit-button">退出工作室</button>
+  </aside>
+  <main>
+    <header><span class="eyebrow">LOCAL TOOLS / 01</span><button class="secondary settings-button" id="settings-button">⚙ 设置与术语表</button></header>
+    <section class="intro"><div class="eyebrow orange">让你的声音，被更多人听见</div><h1>一份字幕，<span>多种语言。</span></h1><p>导入中文字幕，翻译、清洗、打包，一次完成。</p></section>
+    <div id="notice" class="notice" role="alert" hidden></div>
+    <section class="card import-card" aria-labelledby="import-title">
+      <div class="section-title"><h2 id="import-title"><span class="step-number">1</span> 导入作品字幕</h2><span class="tag">SRT / VTT</span></div>
+      <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="拖入字幕或文件夹，按回车选择文件">
+        <svg class="upload-icon" width="45" height="45" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="9" y="5" width="30" height="38" rx="7" stroke="currentColor" stroke-width="1.7"/><path d="M17 32h14M18 22l6-6 6 6M24 16v12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <strong>把字幕或整个作品文件夹拖到这里</strong><p>只读取字幕，不读取或改动原视频</p>
+        <div class="import-actions"><button id="pick-file" class="secondary">选择字幕文件</button><button id="pick-folder" class="secondary">选择作品文件夹</button></div>
+        <label class="browser-import" for="browser-files">或使用浏览器导入字幕</label><input id="browser-files" type="file" accept=".srt,.vtt" multiple hidden>
+      </div>
+      <div id="file-panel" hidden><div class="file-heading"><span id="file-count"></span><button class="quiet" id="select-all">选择全部源文件</button></div><div id="file-list" class="file-list"></div><p class="hint">勾选要处理的中文源字幕，每个源文件各生成一个 ZIP。已有译文无需勾选。</p></div>
+    </section>
+    <section class="card" aria-labelledby="language-title">
+      <div class="section-title"><h2 id="language-title"><span class="step-number">2</span> 选择目标语言</h2><span class="muted">默认 · 日 / 西 / 韩</span></div>
+      <div class="language-grid" id="languages">
+        <label class="language"><input type="checkbox" value="ja" checked><span><b>日本語</b><small>日语 · JA</small></span><i>✓</i></label>
+        <label class="language"><input type="checkbox" value="es" checked><span><b>Español</b><small>西班牙语 · ES</small></span><i>✓</i></label>
+        <label class="language"><input type="checkbox" value="ko" checked><span><b>한국어</b><small>韩语 · KO</small></span><i>✓</i></label>
+        <label class="language"><input type="checkbox" value="en"><span><b>English</b><small>英语 · EN</small></span><i>✓</i></label>
+        <label class="language"><input type="checkbox" value="zh-TW"><span><b>繁體中文</b><small>繁体 · ZH-TW</small></span><i>✓</i></label>
+        <label class="language"><input type="checkbox" value="zh-CN"><span><b>简体中文</b><small>原文清洗 · ZH-CN</small></span><i>✓</i></label>
+      </div>
+      <div class="output-row"><label for="destination">ZIP 保存到</label><select id="destination"><option value="workspace">本项目 output/（推荐）</option><option value="source">原字幕目录（仅系统选择框导入）</option></select></div>
+    </section>
+    <section class="run-area"><div><span class="engine-pill" id="engine-label">本机 Codex CLI</span><p class="hint" id="engine-hint">按 40 条分批翻译，自动保留已完成批次。</p></div><button id="start-button" class="primary" disabled>一键翻译并打包 ZIP <span>↗</span></button></section>
+    <section class="card progress-card" id="progress-panel" hidden aria-live="polite"><div class="section-title"><h2 id="progress-title">准备开始</h2><span id="progress-count">0 / 0 条</span></div><progress id="progress" value="0" max="1"></progress><div class="progress-actions"><span class="hint" id="progress-note">逐批保存，随时续接</span><button class="quiet" id="cancel-button">停止任务</button><button class="secondary" id="open-output">打开输出文件夹</button></div><div id="results" class="results"></div><details><summary>查看处理日志</summary><pre id="logs"></pre></details></section>
+    <footer>本机清洗与打包 · 旧 ZIP 不覆盖 · 翻译时字幕会发送至所选引擎</footer>
+  </main>
+  <dialog id="settings-dialog">
+    <form id="settings-form">
+      <div class="dialog-header"><div><span class="eyebrow orange">YOUR WORKSPACE</span><h2>设置与专业术语</h2></div><button type="button" class="icon-button" id="close-settings" aria-label="关闭设置">×</button></div>
+      <div class="dialog-body">
+        <label class="field">翻译引擎<select id="engine"><option value="codex">本机 Codex CLI（默认）</option><option value="api">OpenAI 兼容 API</option><option value="offline">仅校验打包已有译文 · Offline Pack</option></select></label>
+        <p id="settings-engine-hint" class="hint"></p>
+        <div id="api-fields"><label class="field">Base URL<input id="base-url" type="url" placeholder="https://api.openai.com/v1" autocomplete="off"></label><label class="field">API Key<input id="api-key" type="password" autocomplete="new-password" placeholder="留空保留已有 Key"></label><label class="clear-key"><input type="checkbox" id="clear-api-key">清除已保存的 API Key</label><p class="hint">Key 仅保存于本机 config/settings.json，不写入日志；请勿分享该文件。</p></div>
+        <label class="field" id="model-field">Model<input id="model" placeholder="Codex 留空使用 CLI 默认模型；API 必填" autocomplete="off"></label>
+        <div class="glossary-heading"><div><h3>自定义术语词表</h3><p class="hint">翻译时附带目标语言术语；修改后会使用新的翻译缓存。</p></div><button type="button" class="secondary" id="add-term">+ 添加术语</button></div>
+        <div class="table-scroll"><table><thead><tr><th>中文术语</th><th>日本語</th><th>Español</th><th>한국어</th><th>English</th><th>繁體中文</th><th>操作</th></tr></thead><tbody id="glossary-body"></tbody></table></div>
+        <p id="settings-error" class="settings-error" role="alert"></p>
+      </div>
+      <div class="dialog-footer"><span class="hint">设置仅在当前电脑保存</span><button type="submit" class="primary">保存设置</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
